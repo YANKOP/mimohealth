@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MimoHealth - AI Symptom Checker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0d1117;
+            --bg-secondary: #161b22;
+            --bg-tertiary: #1c2128;
+            --border-color: #30363d;
+            --text-primary: #e6edf3;
+            --text-secondary: #8b949e;
+            --accent-blue: #58a6ff;
+            --accent-teal: #3fb9b2;
+            --accent-gradient: linear-gradient(135deg, #58a6ff, #3fb9b2);
+            --danger: #f85149;
+            --warning: #d29922;
+            --success: #3fb950;
+            --radius: 12px;
+            --shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            padding: 30px 0 20px;
+        }
+
+        .header-logo {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+
+        .header-logo svg {
+            width: 42px;
+            height: 42px;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 700;
+        }
+
+        .header p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            margin-top: 4px;
+        }
+
+        /* Disclaimer Banner */
+        .disclaimer {
+            background: rgba(210, 153, 34, 0.1);
+            border: 1px solid var(--warning);
+            border-radius: var(--radius);
+            padding: 14px 18px;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.88rem;
+            color: var(--warning);
+        }
+
+        .disclaimer svg {
+            flex-shrink: 0;
+            width: 22px;
+            height: 22px;
+        }
+
+        /* Card Styles */
+        .card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        .card-title {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+            margin-bottom: 14px;
+            font-weight: 600;
+        }
+
+        /* API Key Input */
+        .api-key-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .api-key-group input {
+            flex: 1;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px 14px;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            transition: border-color 0.2s;
+        }
+
+        .api-key-group input:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+        }
+
+        .api-key-group .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--danger);
+            transition: background 0.3s;
+        }
+
+        .api-key-group .status-dot.active {
+            background: var(--success);
+        }
+
+        /* Form Elements */
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-bottom: 16px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-group label {
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .form-group select,
+        .form-group textarea {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px 14px;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            font-family: inherit;
+            transition: border-color 0.2s;
+            resize: vertical;
+        }
+
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--accent-teal);
+        }
+
+        .form-group textarea {
+            min-height: 120px;
+        }
+
+        /* Submit Button */
+        .btn-primary {
+            width: 100%;
+            padding: 14px;
+            background: var(--accent-gradient);
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.1s;
+            margin-top: 8px;
+        }
+
+        .btn-primary:hover {
+            opacity: 0.9;
+        }
+
+        .btn-primary:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Loading Indicator */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .loading.visible {
+            display: block;
+        }
+
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--border-color);
+            border-top-color: var(--accent-teal);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 16px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* Results Section */
+        .results {
+            display: none;
+        }
+
+        .results.visible {
+            display: block;
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .results-header h3 {
+            font-size: 1.1rem;
+            color: var(--accent-teal);
+        }
+
+        .btn-copy {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            font-size: 0.82rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-copy:hover {
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+        }
+
+        .btn-copy.copied {
+            border-color: var(--success);
+            color: var(--success);
+        }
+
+        .btn-copy svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        /* Markdown Output */
+        .output-content {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 24px;
+            line-height: 1.7;
+        }
+
+        .output-content h2 {
+            font-size: 1.15rem;
+            color: var(--accent-blue);
+            margin: 20px 0 10px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .output-content h2:first-child {
+            margin-top: 0;
+        }
+
+        .output-content h3 {
+            font-size: 1rem;
+            color: var(--accent-teal);
+            margin: 16px 0 8px;
+        }
+
+        .output-content p {
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+
+        .output-content ul,
+        .output-content ol {
+            margin: 8px 0 12px 20px;
+        }
+
+        .output-content li {
+            margin-bottom: 6px;
+            color: var(--text-primary);
+        }
+
+        .output-content strong {
+            color: var(--accent-blue);
+        }
+
+        .output-content em {
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+
+        .output-content code {
+            background: var(--bg-secondary);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.88rem;
+        }
+
+        /* Error Display */
+        .error-msg {
+            display: none;
+            background: rgba(248, 81, 73, 0.1);
+            border: 1px solid var(--danger);
+            border-radius: var(--radius);
+            padding: 14px 18px;
+            color: var(--danger);
+            font-size: 0.9rem;
+            margin-top: 16px;
+        }
+
+        .error-msg.visible {
+            display: block;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 30px 0 20px;
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+        }
+
+        .footer a {
+            color: var(--accent-teal);
+            text-decoration: none;
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 600px) {
+            .container {
+                padding: 14px;
+            }
+
+            .header h1 {
+                font-size: 1.6rem;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .card {
+                padding: 18px;
+            }
+
+            .output-content {
+                padding: 16px;
+            }
+
+            .api-key-group {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .api-key-group .status-dot {
+                align-self: flex-end;
+                margin-top: -28px;
+                margin-right: 12px;
+            }
+
+            .results-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+        }
+
+        /* Pulse animation for loading text */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .loading p {
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        /* Smooth transitions */
+        .card, .output-content, .btn-primary {
+            transition: box-shadow 0.3s;
+        }
+
+        .card:hover {
+            box-shadow: 0 6px 30px rgba(0, 0, 0, 0.5);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-logo">
+                <svg viewBox="0 0 48 48" fill="none">
+                    <circle cx="24" cy="24" r="22" stroke="url(#grad1)" stroke-width="2.5" fill="none"/>
+                    <path d="M24 12v24M12 24h24" stroke="url(#grad1)" stroke-width="3" stroke-linecap="round"/>
+                    <circle cx="24" cy="24" r="8" stroke="url(#grad1)" stroke-width="2" fill="rgba(63,185,178,0.1)"/>
+                    <defs>
+                        <linearGradient id="grad1" x1="0" y1="0" x2="48" y2="48">
+                            <stop offset="0%" stop-color="#58a6ff"/>
+                            <stop offset="100%" stop-color="#3fb9b2"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+                <h1>MimoHealth</h1>
+            </div>
+            <p>AI-Powered Symptom Checker &amp; Health Information</p>
+        </div>
+
+        <!-- Disclaimer -->
+        <div class="disclaimer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                <line x1="12" y1="9" x2="12" y2="13"/>
+                <line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+            <span>This is for informational purposes only. Not medical advice. Consult a doctor.</span>
+        </div>
+
+        <!-- API Key -->
+        <div class="card">
+            <div class="card-title">API Configuration</div>
+            <div class="api-key-group">
+                <input type="password" id="apiKey" placeholder="Enter your Mimo API key..." autocomplete="off"/>
+                <div class="status-dot" id="keyStatus" title="API key status"></div>
+            </div>
+        </div>
+
+        <!-- Symptom Input -->
+        <div class="card">
+            <div class="card-title">Describe Your Symptoms</div>
+            <div class="form-group" style="margin-bottom: 16px;">
+                <textarea id="symptoms" placeholder="Describe what you're feeling... (e.g., headache for 3 days, mild fever, sore throat, fatigue)"></textarea>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="ageRange">Age Range</label>
+                    <select id="ageRange">
+                        <option value="">Select age range</option>
+                        <option value="0-12">0 - 12 (Child)</option>
+                        <option value="13-17">13 - 17 (Adolescent)</option>
+                        <option value="18-25">18 - 25 (Young Adult)</option>
+                        <option value="26-40">26 - 40 (Adult)</option>
+                        <option value="41-60">41 - 60 (Middle-aged)</option>
+                        <option value="61+">61+ (Senior)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="gender">Gender</label>
+                    <select id="gender">
+                        <option value="">Select gender</option>
+                        <option value="male">Male</option>
+                        <option value="female">Female</option>
+                        <option value="other">Other / Prefer not to say</option>
+                    </select>
+                </div>
+            </div>
+            <button class="btn-primary" id="analyzeBtn" onclick="analyzeSymptoms()">
+                Analyze Symptoms
+            </button>
+        </div>
+
+        <!-- Error Message -->
+        <div class="error-msg" id="errorMsg"></div>
+
+        <!-- Loading -->
+        <div class="loading" id="loading">
+            <div class="loading-spinner"></div>
+            <p>Analyzing your symptoms...</p>
+        </div>
+
+        <!-- Results -->
+        <div class="results" id="results">
+            <div class="card">
+                <div class="results-header">
+                    <h3>Health Information</h3>
+                    <button class="btn-copy" id="copyBtn" onclick="copyResults()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                            <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+                        </svg>
+                        <span>Copy</span>
+                    </button>
+                </div>
+                <div class="output-content" id="outputContent"></div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p>Powered by <a href="https://xiaomimimo.com" target="_blank">Mimo AI</a> &mdash; MimoHealth v1.0</p>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const apiKeyInput = document.getElementById('apiKey');
+        const keyStatus = document.getElementById('keyStatus');
+        const symptomsInput = document.getElementById('symptoms');
+        const ageRangeSelect = document.getElementById('ageRange');
+        const genderSelect = document.getElementById('gender');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const loadingEl = document.getElementById('loading');
+        const resultsEl = document.getElementById('results');
+        const outputContent = document.getElementById('outputContent');
+        const errorMsg = document.getElementById('errorMsg');
+        const copyBtn = document.getElementById('copyBtn');
+
+        // API Configuration
+        const API_BASE_URL = 'https://token-plan-sgp.xiaomimimo.com/v1';
+        const MODEL = 'xiaomi/mimo-v2-flash';
+
+        // Load saved API key
+        function loadApiKey() {
+            const saved = localStorage.getItem('mimohealth_api_key');
+            if (saved) {
+                apiKeyInput.value = saved;
+                keyStatus.classList.add('active');
+            }
+        }
+
+        // Save API key on input
+        apiKeyInput.addEventListener('input', function() {
+            const key = this.value.trim();
+            if (key) {
+                localStorage.setItem('mimohealth_api_key', key);
+                keyStatus.classList.add('active');
+            } else {
+                localStorage.removeItem('mimohealth_api_key');
+                keyStatus.classList.remove('active');
+            }
+        });
+
+        // Show error
+        function showError(message) {
+            errorMsg.textContent = message;
+            errorMsg.classList.add('visible');
+            setTimeout(() => {
+                errorMsg.classList.remove('visible');
+            }, 8000);
+        }
+
+        // Hide error
+        function hideError() {
+            errorMsg.classList.remove('visible');
+        }
+
+        // Simple markdown to HTML renderer
+        function renderMarkdown(text) {
+            if (!text) return '';
+
+            let html = text;
+
+            // Escape HTML entities first
+            html = html.replace(/&/g, '&amp;')
+                       .replace(/</g, '&lt;')
+                       .replace(/>/g, '&gt;');
+
+            // Headers
+            html = html.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+            html = html.replace(/^## (.+)$/gm, '<h2>$1</h2>');
+            html = html.replace(/^# (.+)$/gm, '<h2>$1</h2>');
+
+            // Bold and italic
+            html = html.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>');
+            html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+            html = html.replace(/\*(.+?)\*/g, '<em>$1</em>');
+
+            // Inline code
+            html = html.replace(/`(.+?)`/g, '<code>$1</code>');
+
+            // Unordered lists
+            html = html.replace(/^[\-\*] (.+)$/gm, '<li>$1</li>');
+
+            // Ordered lists
+            html = html.replace(/^\d+\. (.+)$/gm, '<li>$1</li>');
+
+            // Wrap consecutive <li> in <ul>
+            html = html.replace(/((?:<li>.*<\/li>\n?)+)/g, '<ul>$1</ul>');
+
+            // Paragraphs - split by double newlines
+            html = html.split(/\n\n+/).map(block => {
+                block = block.trim();
+                if (!block) return '';
+                if (block.startsWith('<h') || block.startsWith('<ul') || block.startsWith('<ol')) {
+                    return block;
+                }
+                // Replace single newlines with <br> within paragraphs
+                block = block.replace(/\n/g, '<br>');
+                return '<p>' + block + '</p>';
+            }).join('\n');
+
+            // Clean up any remaining single newlines between elements
+            html = html.replace(/<\/ul>\n<ul>/g, '');
+
+            return html;
+        }
+
+        // Store raw text for copying
+        let rawResultText = '';
+
+        // Analyze symptoms
+        async function analyzeSymptoms() {
+            hideError();
+
+            const apiKey = apiKeyInput.value.trim();
+            if (!apiKey) {
+                showError('Please enter your API key to continue.');
+                apiKeyInput.focus();
+                return;
+            }
+
+            const symptoms = symptomsInput.value.trim();
+            if (!symptoms) {
+                showError('Please describe your symptoms.');
+                symptomsInput.focus();
+                return;
+            }
+
+            if (symptoms.length < 10) {
+                showError('Please provide more detail about your symptoms (at least 10 characters).');
+                symptomsInput.focus();
+                return;
+            }
+
+            const ageRange = ageRangeSelect.value;
+            const gender = genderSelect.value;
+
+            // Build context
+            let patientContext = '';
+            if (ageRange) patientContext += `Age range: ${ageRange}. `;
+            if (gender) patientContext += `Gender: ${gender}. `;
+
+            const systemPrompt = `You are a medical information assistant. You provide general health information based on symptoms described by users. You are NOT a doctor and cannot diagnose or treat conditions.
+
+Always structure your response with these exact sections:
+## Possible Conditions
+List 2-4 possible conditions that match the symptoms, with brief explanations.
+
+## Recommended Actions
+Provide practical self-care recommendations and next steps.
+
+## When to See a Doctor
+Clearly state warning signs or situations where immediate medical attention is needed.
+
+Important guidelines:
+- Be informative but cautious
+- Never provide a definitive diagnosis
+- Always encourage professional medical consultation
+- Consider the patient's age and gender if provided
+- Use clear, accessible language`;
+
+            const userMessage = `${patientContext}Symptoms: ${symptoms}`;
+
+            // Show loading, hide results
+            loadingEl.classList.add('visible');
+            resultsEl.classList.remove('visible');
+            analyzeBtn.disabled = true;
+            analyzeBtn.textContent = 'Analyzing...';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/chat/completions`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${apiKey}`
+                    },
+                    body: JSON.stringify({
+                        model: MODEL,
+                        messages: [
+                            { role: 'system', content: systemPrompt },
+                            { role: 'user', content: userMessage }
+                        ],
+                        temperature: 0.4,
+                        max_tokens: 1500
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => null);
+                    if (response.status === 401) {
+                        throw new Error('Invalid API key. Please check your key and try again.');
+                    } else if (response.status === 429) {
+                        throw new Error('Rate limit exceeded. Please wait a moment and try again.');
+                    } else if (response.status === 500) {
+                        throw new Error('Server error. The AI service may be temporarily unavailable.');
+                    } else {
+                        const msg = errorData?.error?.message || `Request failed with status ${response.status}`;
+                        throw new Error(msg);
+                    }
+                }
+
+                const data = await response.json();
+
+                if (!data.choices || !data.choices[0] || !data.choices[0].message) {
+                    throw new Error('Unexpected response format from the API.');
+                }
+
+                rawResultText = data.choices[0].message.content;
+                const renderedHTML = renderMarkdown(rawResultText);
+
+                outputContent.innerHTML = renderedHTML;
+                resultsEl.classList.add('visible');
+
+            } catch (error) {
+                if (error.name === 'TypeError' && error.message.includes('fetch')) {
+                    showError('Network error. Please check your internet connection.');
+                } else {
+                    showError(error.message || 'An unexpected error occurred.');
+                }
+            } finally {
+                loadingEl.classList.remove('visible');
+                analyzeBtn.disabled = false;
+                analyzeBtn.textContent = 'Analyze Symptoms';
+            }
+        }
+
+        // Copy results
+        async function copyResults() {
+            if (!rawResultText) return;
+
+            try {
+                await navigator.clipboard.writeText(rawResultText);
+                copyBtn.classList.add('copied');
+                copyBtn.querySelector('span').textContent = 'Copied!';
+                setTimeout(() => {
+                    copyBtn.classList.remove('copied');
+                    copyBtn.querySelector('span').textContent = 'Copy';
+                }, 2000);
+            } catch (err) {
+                // Fallback for older browsers
+                const textarea = document.createElement('textarea');
+                textarea.value = rawResultText;
+                textarea.style.position = 'fixed';
+                textarea.style.opacity = '0';
+                document.body.appendChild(textarea);
+                textarea.select();
+                try {
+                    document.execCommand('copy');
+                    copyBtn.classList.add('copied');
+                    copyBtn.querySelector('span').textContent = 'Copied!';
+                    setTimeout(() => {
+                        copyBtn.classList.remove('copied');
+                        copyBtn.querySelector('span').textContent = 'Copy';
+                    }, 2000);
+                } catch (e) {
+                    showError('Failed to copy. Please select and copy manually.');
+                }
+                document.body.removeChild(textarea);
+            }
+        }
+
+        // Allow Ctrl+Enter to submit
+        symptomsInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                analyzeSymptoms();
+            }
+        });
+
+        // Initialize
+        loadApiKey();
+    </script>
+</body>
+</html>
